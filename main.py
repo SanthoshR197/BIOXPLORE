@@ -1,4 +1,4 @@
-!pip install gradio numpy pandas scikit-learn matplotlib seaborn plotly scipy
+# !pip install gradio numpy pandas scikit-learn matplotlib seaborn plotly scipy
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -81,20 +81,38 @@ def generate_realistic_cfdna_data(n_samples=1000):
             df[col] += np.random.normal(0, df[col].std() * 0.05, n_samples)
     return df
 
-print("Generating realistic synthetic cfDNA dataset...")
-cfdna_df = generate_realistic_cfdna_data(1000)
-X = cfdna_df.drop('has_cancer', axis=1)
-y = cfdna_df['has_cancer']
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
-scaler = StandardScaler()
-X_train_scaled = scaler.fit_transform(X_train)
-X_test_scaled = scaler.transform(X_test)
-print("\n=== MODEL TRAINING ===")
-model = RandomForestClassifier(n_estimators=100, random_state=42, class_weight='balanced')
-model.fit(X_train_scaled, y_train)
-joblib.dump(model, 'lung_cancer_cfdna_model.pkl')
-joblib.dump(scaler, 'lung_cancer_scaler.pkl')
-print("Model and scaler saved")
+import os
+
+model_file = 'lung_cancer_cfdna_model.pkl'
+scaler_file = 'lung_cancer_scaler.pkl'
+
+# Look for model files in current folder or api/ folder
+current_dir = os.path.dirname(os.path.abspath(__file__))
+model_path = os.path.join(current_dir, model_file)
+scaler_path = os.path.join(current_dir, scaler_file)
+
+if os.path.exists(model_path) and os.path.exists(scaler_path):
+    print("Loading pre-trained model and scaler...")
+    model = joblib.load(model_path)
+    scaler = joblib.load(scaler_path)
+else:
+    print("Generating realistic synthetic cfDNA dataset...")
+    cfdna_df = generate_realistic_cfdna_data(1000)
+    X = cfdna_df.drop('has_cancer', axis=1)
+    y = cfdna_df['has_cancer']
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+    scaler = StandardScaler()
+    X_train_scaled = scaler.fit_transform(X_train)
+    X_test_scaled = scaler.transform(X_test)
+    print("\n=== MODEL TRAINING ===")
+    model = RandomForestClassifier(n_estimators=100, random_state=42, class_weight='balanced')
+    model.fit(X_train_scaled, y_train)
+    try:
+        joblib.dump(model, model_path)
+        joblib.dump(scaler, scaler_path)
+        print("Model and scaler saved")
+    except Exception as e:
+        print(f"Could not save model/scaler (read-only filesystem?): {e}")
 
 def create_fragmentomics_plot(mean_fragment, short_fragment):
     fig = go.Figure()
@@ -824,6 +842,7 @@ def create_bio_xplore_ui():
         )
     return demo
 
-print("\n=== LAUNCHING BIO-XPLORE UI ===")
-bio_xplore_ui = create_bio_xplore_ui()
-bio_xplore_ui.launch(share=True, debug=True)
+if __name__ == "__main__":
+    print("\n=== LAUNCHING BIO-XPLORE UI ===")
+    bio_xplore_ui = create_bio_xplore_ui()
+    bio_xplore_ui.launch(share=True, debug=True)

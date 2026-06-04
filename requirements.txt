@@ -1,0 +1,12 @@
+gradio>=4.0.0
+numpy
+pandas
+scikit-learn
+matplotlib
+seaborn
+plotly
+scipy
+fastapi
+uvicorn
+jinja2
+joblib
